@@ -91,7 +91,9 @@ state, response = engine.submit(
 
 response.accepted        # bool
 response.decision        # ACCEPTED | GATE_REJECTED | INVARIANT_VIOLATED |
-                         # FAULT_DETECTED | PATCH_REJECTED
+                         # FAULT_DETECTED (PATCH_REJECTED is defined but no
+                         # current path returns it)
+response.patches_rejected  # micropatches refused for this event, if any
 response.reason          # which rule decided, and why
 response.audit_hash      # this decision's link in the chain
 engine.verify()          # does the whole ledger still verify?
@@ -214,7 +216,7 @@ Limit, EXECUTED 2026-11-15: the state `submit` returns is the same object the
 engine keeps (`engine._states`). A caller who mutates it changes what the
 engine governs from next. The ledger still verifies (`engine.verify()` stayed
 `True`), because the ledger keeps its own copies, so the ledger is not altered,
-but it no longer matches the live state. In my run the `history_append_only`
+but it no longer matches the live state. In that run the `history_append_only`
 invariant refused the next event. A change to a field no invariant covers would
 not be caught. Treat the returned state as read-only.
 
