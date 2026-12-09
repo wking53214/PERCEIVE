@@ -151,7 +151,7 @@ A gate is wrapped only at an end it declares; asking for another raises `GatePos
 
 ## Acting on a verdict
 
-PERCEIVE judges and records; it does not act. A caller is meant to apply the effect of an event only when `response.accepted` is true, and to stop or escalate on any other `response.decision`. The engine helps in one way only: a refused event leaves the engine's own state untouched. Nothing stops a caller that ignores the verdict (see "Role Within ≡TACK").
+PERCEIVE judges and records; it does not act. A caller is meant to apply the effect of an event only when `response.accepted` is true, and to stop or escalate on any other `response.decision`. The engine helps in two ways only: a refused event leaves the engine's own state untouched, and the engine records the refusal and refuses every later event for that subject until a listed approver resolves it with `resolve_refusal`. Nothing stops a caller that ignores the verdict (see "Role Within ≡TACK").
 
 ## CI
 
