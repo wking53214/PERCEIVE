@@ -48,7 +48,10 @@ class ChainIntegrityError(Exception):
 
 
 class GovernanceKernel:
-    """Enforces a manifest over a state, recording every decision."""
+    """Evaluates a manifest over a state, recording every decision.
+
+    It returns a verdict. It does not stop a caller that ignores it.
+    """
 
     def __init__(self) -> None:
         self.audit_log: List[AuditEntry] = []

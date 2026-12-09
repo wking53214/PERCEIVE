@@ -9,6 +9,9 @@ Fortress, Invariant, Micropatch, Sentinel. The archival pipeline ordered them
 and the control constants recovered alongside it were ``harm``, ``forbidden``,
 ``unsafe`` and ``drift``, with a 500-character request limit.
 
+That archival pipeline is history. The gates in this module are the live ones;
+there is no OBSERVE layer or model adapter in this package.
+
 Consensus is **unanimous**: every gate must allow a transition for it to
 proceed. That is the property worth keeping -- it makes each gate a veto, so
 adding a gate can only ever make the system more conservative, never less.

@@ -4,6 +4,28 @@ A governance kernel with a verifiable audit ledger, for event-driven state. A pe
 
 Status: reference implementation, version 2.0.0 (`pyproject.toml`). Last checked 2026-12-09 at commit `0bb72ef`. This repo's history was rewritten after the 2026-11-15 review, which used commit `6de9d40` (its twin is `ccc8722`). License: Apache-2.0. Standard library only, Python 3.10 or newer.
 
+**Contents**
+
+- [Role Within ≡TACK](#role-within-tack)
+- [Gates](#gates)
+- [Install](#install)
+- [Use](#use)
+- [Command line](#command-line)
+- [CNS connector](#cns-connector)
+- [Acting on a verdict](#acting-on-a-verdict)
+- [CI](#ci)
+- [What the ledger is for](#what-the-ledger-is-for)
+- [Unanimous, and why](#unanimous-and-why)
+- [MicroPatch, inside the envelope](#micropatch-inside-the-envelope)
+- [Compliance exports](#compliance-exports)
+- [The clinical layer](#the-clinical-layer)
+- [Tests](#tests)
+- [Recovered later lineage](#recovered-later-lineage)
+- [Scope](#scope)
+- [Limits and trust](#limits-and-trust)
+- [Documentation](#documentation)
+- [Changes of 2026-11-19](#changes-of-2026-11-19)
+
 ## Role Within ≡TACK
 
 - **What it is.** The policy-evaluation stage (`Admission → Observe/Keys → Locks → PERCEIVE → Decision → Conservation → Execution → Custody` is the order sentinel_os describes). It judges an `Event` against a `State` and a `Manifest` and records every decision.
@@ -98,6 +120,42 @@ response.reason          # which rule decided, and why
 response.audit_hash      # this decision's link in the chain
 engine.verify()          # does the whole ledger still verify?
 ```
+
+## Command line
+
+`perceive` is installed by `pip install -e ".[dev]"` (entry point `perceive.cli:main`). Checked 2026-12-09:
+
+| Command | What it does |
+|---|---|
+| `perceive demo [--patients N] [--seed S] [--json]` | Govern a synthetic cohort and print the decision counts (defaults: 50 patients, seed 42) |
+| `perceive verify [--patients N] [--seed S]` | Run a cohort and verify the whole audit chain; prints `chain verified: <entries> entries, tip <hash>` and exits 0 |
+| `perceive export {hipaa,fda,sox,gdpr} [--subject ID] [--patients N] [--seed S]` | Render the ledger in that layout; `--subject` is required for `gdpr`. A layout, not compliance (see "Limits and trust") |
+| `perceive gates` | Describe the six canonical gates (the clinical engine loads nine, see "Gates") |
+
+## CNS connector
+
+Optional. Install with `pip install -e ".[cns]"` (CNS tag v4.4.0). `PerceiveCnsGate` wraps one existing gate and returns a CNS `GateResult` bound to the content it judged: allow is `PASS`, refusal or a fault is `TERMINAL_BREACH`. Run in a throwaway environment 2026-12-09:
+
+```python
+from perceive.cns_connector import Judged, PerceiveCnsGate
+from perceive.gates import BoundaryGate
+from perceive.models import Event, Manifest, State
+
+manifest = Manifest("M", "v1", [], []).seal()
+gate = PerceiveCnsGate(BoundaryGate(), position="alpha")   # "alpha" judges the event before it is applied
+gate.check(Judged(Event("observation", {"note": "routine"}, "PT_0001"), State(), manifest)).outcome   # pass
+gate.check(Judged(Event("observation", {"note": "harm"}, "PT_0001"), State(), manifest)).outcome      # terminal_breach
+```
+
+A gate is wrapped only at an end it declares; asking for another raises `GatePositionNotSupported`. At `"omega"` the candidate must carry `produced_fingerprint` (see "Changes of 2026-11-19"). Without CNS, building a connector raises `CnsNotInstalled`.
+
+## Acting on a verdict
+
+PERCEIVE judges and records; it does not act. A caller is meant to apply the effect of an event only when `response.accepted` is true, and to stop or escalate on any other `response.decision`. The engine helps in one way only: a refused event leaves the engine's own state untouched. Nothing stops a caller that ignores the verdict (see "Role Within ≡TACK").
+
+## CI
+
+`.github/workflows/ci.yml` has three jobs. `test` installs `.[dev]` on Python 3.10, 3.11 and 3.12, runs `python -m pytest -q`, then runs the CLI (`demo`, `verify`, `gates`, `export sox`). `cns` installs `.[dev,cns]` on 3.11 and 3.12 with `PERCEIVE_REQUIRE_CNS=1`, so a missing CNS fails instead of skipping. `recovered` runs the tests in `recovered/consolidated-2026-06/` (standard library and pytest only; the root suite does not collect it). There is no lint or type-check job.
 
 ## What the ledger is for
 
