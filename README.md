@@ -2,7 +2,7 @@
 
 A governance kernel with a verifiable audit ledger, for event-driven state. A pediatric early-warning manifest is the worked example. It is not a medical device, not a certified system and not a compliance instrument. Reconstructed from conversation archives; see [PROVENANCE.md](PROVENANCE.md) for what was recovered and what was corrected.
 
-Status: reference implementation, version 2.0.0 (`pyproject.toml`). Last checked 2026-11-19 at commit `9e71b6e`. This repo's history was rewritten after the 2026-11-15 review, which used commit `6de9d40` (its twin is `ccc8722`). License: Apache-2.0. Standard library only, Python 3.10 or newer.
+Status: reference implementation, version 2.0.0 (`pyproject.toml`). Last checked 2026-12-09 at commit `0bb72ef`. This repo's history was rewritten after the 2026-11-15 review, which used commit `6de9d40` (its twin is `ccc8722`). License: Apache-2.0. Standard library only, Python 3.10 or newer.
 
 ## Role Within ≡TACK
 
@@ -205,7 +205,7 @@ the loudest alarm in the system.
 ## Tests
 
 ```bash
-python -m pytest          # 182 passed, 1 skipped on 2026-11-19 at 9e71b6e (142 at review; two later commits added gate-position tests)
+python -m pytest          # 220 passed, 1 skipped on 2026-12-09 at 0bb72ef, 250 passed with the cns extra (142 at review; later commits added gate-position tests)
 ```
 
 Properties worth knowing about: an exception in a gate or an invariant is
