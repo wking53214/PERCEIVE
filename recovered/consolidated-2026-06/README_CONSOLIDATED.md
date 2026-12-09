@@ -5,6 +5,9 @@
 > regimes. They do not establish compliance with any of them, and the system has not been clinically validated or
 > reviewed by a clinician. The limits in this file's tables are the old ones; the current provisional limits are in
 > `observe-perceive`. Read it as history, not as guidance.
+> This file describes the archived consolidated design, not the live package in `src/perceive`. That package judges an
+> `Event` against a `State` and a `Manifest`, is not wired to OBSERVE, and needs Python 3.10 or newer; where this file says
+> otherwise (a request-based 6-gate kernel wired to OBSERVE, "Python 3.8+"), the root `README.md` is the current account.
 
 A pediatric physiological early-warning system (**OBSERVE**) wired to an
 AI-governance kernel (**PERCEIVE**), consolidated from a 19-file modular layout
