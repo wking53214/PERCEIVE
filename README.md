@@ -28,8 +28,8 @@ Status: reference implementation, version 2.0.0 (`pyproject.toml`). Last checked
 
 ## Role Within ≡TACK
 
-- **What it is.** The policy-evaluation stage (`Admission → Observe/Keys → Locks → PERCEIVE → Decision → Conservation → Execution → Custody` is the order sentinel_os describes). It judges an `Event` against a `State` and a `Manifest` and records every decision.
-- **What it owns.** Gate evaluation (a veto per gate), manifest-declared invariants checked before and after a transition, micropatch handling, a hash-linked ledger, and a distributed quorum model.
+- **What it is.** A standalone policy evaluator for state changes. sentinel_os describes an order (`Admission → Observe/Keys → Locks → PERCEIVE → Decision → Conservation → Execution → Custody`) with a PERCEIVE stage; on the orchestrator path that stage is observe-perceive's own `perceive_consolidated.py`, not this package (see "Depended on by"). It judges an `Event` against a `State` and a `Manifest` and records every decision.
+- **What it owns.** Gate evaluation (a veto per gate), manifest-declared invariants checked before and after a transition, micropatch handling, a hash-linked ledger, and an in-process quorum model.
 - **What it contributes.** Evaluation and evidence generation: a decision plus a ledger entry naming the rule that decided it.
 - **What it does not own.** Enforcement. PERCEIVE returns `accepted` or not; nothing here stops a caller that ignores it. It does not own authentication of the caller (`metadata["authority"]` is a caller-supplied label), custody, admission, or execution.
 - **Depends on.** Python standard library only. CNS is optional (`src/perceive/cns_connector.py`).
@@ -59,7 +59,7 @@ Fail behavior: an exception in a gate or invariant is recorded as a fault and ne
               │  3. fortress           │  forbidden content
               │  4. citadel            │  unsafe content, risk routing
               │  5. sentinel           │  drift, monotonic time
-              │  6. micropatch         │  emergency rule budget
+              │  6. micropatch         │  budget of its own rules
               └───────────┬────────────┘  unanimous: every gate vetoes
                           │
               ┌───────────▼────────────┐
@@ -185,7 +185,7 @@ can extend the policy without auditing whether your new rule accidentally
 unlocked something. `test_adding_a_permissive_gate_cannot_unlock_a_denial`
 pins it.
 
-The same asymmetry governs the distributed case:
+The same asymmetry governs the multi-node case (in one process):
 
 ```python
 from perceive import DistributedGovernanceKernel, GovernanceNode
@@ -198,7 +198,9 @@ Allowing needs a quorum of allows. A single node's refusal denies, regardless
 of quorum. Quorum exists to tolerate a *faulty* node, not to overrule a
 correct one; a quorum that could vote away another node's veto would let a
 compromised majority approve what an honest node refused. An unreachable node
-registers as a fault vote rather than crashing the cluster.
+registers as a fault vote rather than crashing the cluster. The nodes are
+Python objects in one process, with no network and no signing: "unreachable"
+means the node's `vote` call raised an exception.
 
 `cluster.manifest_divergence()` reports nodes running different rulesets. Two
 groups means a governance incident, whether or not a decision has failed yet.
@@ -214,8 +216,9 @@ discarded and the **original event restored, then judged on its own**. So a
 patch cannot smuggle content past the gates, but a tightening patch (for
 example a redaction) that fails re-governance leaves the original, unpatched
 event to be accepted if the gates allow it. Do not rely on a patch to keep
-data out of the ledger. The discard itself leaves no trace in the ledger: the
-entry for that event lists no patch at all (EXECUTED 2026-11-15).
+data out of the ledger. The discard is recorded: the entry for that event lists
+the patch in `patches_rejected`, which is hashed (since 2026-11-19; before then
+the discard left no trace, EXECUTED 2026-11-15).
 
 ```python
 engine.patches.register("redact_identifiers", redact, expires_after=100)
@@ -223,6 +226,10 @@ engine.patches.register("redact_identifiers", redact, expires_after=100)
 
 Patches expire by application count, because an emergency rule that never
 retires becomes permanent policy that never went through review.
+
+The `micropatch` gate's budget (32 by default) counts only rules added to that
+gate with `add_rule`. Patches registered on `engine.patches` are not counted
+by it.
 
 ## Compliance exports
 
@@ -270,13 +277,11 @@ Properties worth knowing about: an exception in a gate or an invariant is
 recorded as a fault and never read as permission, and a rejected event leaves
 state untouched.
 
-Limit, EXECUTED 2026-11-15: the state `submit` returns is the same object the
-engine keeps (`engine._states`). A caller who mutates it changes what the
-engine governs from next. The ledger still verifies (`engine.verify()` stayed
-`True`), because the ledger keeps its own copies, so the ledger is not altered,
-but it no longer matches the live state. In that run the `history_append_only`
-invariant refused the next event. A change to a field no invariant covers would
-not be caught. Treat the returned state as read-only.
+Until 2026-11-19 the state `submit` returned was the same object the engine
+keeps (`engine._states`), so a caller who mutated it changed what the engine
+governs from next (EXECUTED 2026-11-15). `submit` and `state_of` now return a
+read-only `StateSnapshot` that shares nothing with the engine's state (see
+"Changes of 2026-11-19").
 
 ## Recovered later lineage
 
@@ -299,7 +304,10 @@ exercise the kernel, not to validate a clinical model against anything.
 ## Limits and trust
 
 - The ledger is in memory and hash-linked with plain SHA-256. It detects inconsistency when recomputed. It has no key, so anyone who can rewrite the whole ledger can recompute every hash. That is integrity checking, not authentication or tamper-proof custody.
-- `metadata["authority"]` is a label the caller supplies.
+- The ledger and every governed state live only in process memory and are lost when the process exits.
+- Manifest sealing (`Manifest.seal`) is an unkeyed SHA-256 of the manifest's contents, not a signature: a changed manifest can simply be sealed again.
+- `metadata["authority"]` is a label the caller supplies. Approver names for `resolve_refusal` are plain strings, checked against the list given at build time, with no authentication.
+- The quorum model runs its nodes in one process; it has no network and no signing.
 - A compliance export renders ledger entries. It does not establish compliance.
 - Synthetic cohort only. No clinical validation.
 
