@@ -13,8 +13,8 @@ dependencies = []
 
 [project.optional-dependencies]
 # Optional: exposes PERCEIVE gates as CNS gates (src/perceive/cns_connector.py).
-# Pinned to tag v4.4.0. Not a runtime dependency.
-cns = ["cns @ git+https://github.com/wking53214/CNS.git@v4.4.0"]
+# Pinned to tag v4.5.1. Not a runtime dependency.
+cns = ["cns @ git+https://github.com/wking53214/CNS.git@v4.5.1"]
 dev = ["pytest>=7"]
 
 [project.scripts]
