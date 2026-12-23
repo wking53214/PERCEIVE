@@ -134,7 +134,7 @@ engine.verify()          # does the whole ledger still verify?
 
 ## CNS connector
 
-Optional. Install with `pip install -e ".[cns]"` (CNS tag v4.4.0). `PerceiveCnsGate` wraps one existing gate and returns a CNS `GateResult` bound to the content it judged: allow is `PASS`, refusal or a fault is `TERMINAL_BREACH`. Run in a throwaway environment 2026-12-09:
+Optional. Install with `pip install -e ".[cns]"` (CNS tag v4.5.1). `PerceiveCnsGate` wraps one existing gate and returns a CNS `GateResult` bound to the content it judged: allow is `PASS`, refusal or a fault is `TERMINAL_BREACH`. Run in a throwaway environment 2026-12-09:
 
 ```python
 from perceive.cns_connector import Judged, PerceiveCnsGate
